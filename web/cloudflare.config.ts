@@ -21,8 +21,8 @@ export default defineConfig((ctx) => ({
       // Dominio(s) de correo permitidos, separados por coma
       DOMINIO_PERMITIDO: bindings.text("epm.com.co"),
       // Cloudflare Access: dominio del equipo (xxx.cloudflareaccess.com) y AUD de la aplicación
-      ACCESS_TEAM_DOMAIN: bindings.text(""),
-      ACCESS_AUD: bindings.text(""),
+      ACCESS_TEAM_DOMAIN: bindings.text(ctx.mode === "development" ? "" : "reportetiempo.cloudflareaccess.com"),
+      ACCESS_AUD: bindings.text(ctx.mode === "development" ? "" : "3b771a8b03f0ae3d876f7a4c8b2f357a94868d1e4e1a2c9512e5071f059fe003"),
       // Correos administradores (separados por coma). Siempre tienen acceso de admin.
       ...(ctx.mode === "development"
         ? { DEV_EMAIL: bindings.text(correoDev), ADMIN_EMAILS: bindings.text(process.env.ADMIN_EMAILS ?? correoDev) }
