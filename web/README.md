@@ -1,8 +1,30 @@
 # Reporte de Tiempo EPM — nueva app web
 
-Nueva versión de la app de reporte de tiempo (Next.js + Supabase). La app Streamlit original sigue en la raíz del repositorio.
+Nueva versión de la app de reporte de tiempo: React + Cloudflare Workers + base de datos D1, con ingreso por correo @epm.com.co (Cloudflare Access). La app Streamlit original sigue en la raíz del repositorio.
 
-## Paso 1 (este directorio hoy): motor de cálculo
+## Funciones
+
+- **Roles:** funcionario (ve sus turnos y su reporte), supervisor (carga turnos y ve todo), administrador (además configura).
+- **Carga masiva:** plantilla Excel descargable, validación fila por fila (registros inexistentes, fechas/horas inválidas, turnos cruzados con el archivo o con lo ya cargado), historial de cargas y opción de deshacer.
+- **Reporte:** por funcionario, grupo, turno, dominicales/festivos y alertas, con exportación a Excel. Inicio de la nocturna seleccionable (6, 7, 9 p. m. u otra hora).
+- **Configuración:** importación del Excel base actual (Personal, JornadaSemanal, JornadaDiaria, JornadaHoraria), ajustes de reglas con vigencia, festivos adicionales, usuarios y permisos. Toda acción queda en auditoría.
+
+## Desarrollo local
+
+```bash
+npm install
+npm run dev      # http://localhost:5173 — simula el ingreso como admin.prueba@epm.com.co (cambie con DEV_EMAIL)
+npm test         # pruebas del motor y de la carga
+npm run typecheck
+```
+
+Las migraciones de `migrations/` se aplican solas al primer uso.
+
+## Despliegue
+
+`npm run deploy` (requiere `cf auth login`). Después: crear la aplicación de Cloudflare Access con código de un solo uso, restringida a `@epm.com.co`, y completar `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` y el secreto `ADMIN_EMAILS`.
+
+## Motor de cálculo
 
 `src/lib/motor/` clasifica turnos en 8 tipos de hora:
 
@@ -22,8 +44,3 @@ Reglas configurables con vigencia por fecha (`reglas.ts`):
 - Festivos de Colombia calculados automáticamente (Ley Emiliani + Pascua).
 - Funcionarios excluidos de extras (directivos niveles 0–6): las extras se reportan como no reconocidas.
 
-```bash
-npm install
-npm test        # pruebas del motor
-npm run typecheck
-```

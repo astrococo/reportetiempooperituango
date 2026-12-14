@@ -99,7 +99,7 @@ export interface ResultadoTurno {
   extrasNoReconocidas: number;
 }
 
-export type TipoAlerta = "EXTRAS_DIA" | "EXTRAS_SEMANA" | "TURNO_INVALIDO" | "TURNO_SOLAPADO" | "TURNO_LARGO";
+export type TipoAlerta = "EXTRAS_DIA" | "EXTRAS_SEMANA" | "TURNO_INVALIDO" | "TURNO_SOLAPADO" | "TURNO_LARGO" | "DOMINICAL_HABITUAL";
 
 export interface Alerta {
   tipo: TipoAlerta;
