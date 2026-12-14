@@ -8,6 +8,7 @@ Dónde vive cada funcionalidad, para ubicar y reproducir una falla sin recorrer 
 | Reglas legales con vigencia (Ley 2101, Ley 2466) y ajustes de la empresa | `src/client/paginas/Configuracion.tsx` (Reglas de cálculo) | `GET/POST/DELETE /api/reglas` | `src/lib/motor/reglas.ts` | `tests/motor.test.ts` (reglas vigentes) |
 | Festivos de Colombia y días adicionales | `Configuracion.tsx` (Festivos) | `GET/POST/DELETE /api/festivos` | `src/lib/motor/festivos.ts` | `tests/motor.test.ts` (festivos) |
 | Carga masiva de turnos (plantilla, validación, cruces, deshacer) | `src/client/paginas/Carga.tsx`, `src/client/excel.ts` | `POST /api/turnos/validar`, `POST /api/turnos/cargar`, `GET/DELETE /api/cargas` | `src/lib/carga.ts` | `tests/carga.test.ts`, `e2e/flujo.spec.ts` (rechaza filas, carga un lote) |
+| Registro individual de turnos (formulario, mismas validaciones que la carga) | `src/client/paginas/Turnos.tsx` (`RegistroIndividual`) | `POST /api/turnos` | `src/lib/carga.ts` (`normalizarFila`) | `e2e/flujo.spec.ts` (registra un turno individual) |
 | Consulta y borrado de turnos | `src/client/paginas/Turnos.tsx` | `GET /api/turnos`, `DELETE /api/turnos/:id` | — | — |
 | Resumen del mes e indicadores | `src/client/paginas/Inicio.tsx` | `POST /api/reporte` | `src/worker/reporte.ts` | — |
 | Exportación a Excel | `src/client/excel.ts` (`exportarReporte`) | — | — | `e2e/flujo.spec.ts` (descarga) |
