@@ -242,6 +242,7 @@ export function calcular(
       }
     }
 
+    const fechaJornada = t.inicio.slice(0, 10) as Fecha;
     for (const tr of partirEnTramos(t.ini, t.finMin, reglasDe)) {
       let dur = tr.fin - tr.inicio;
       for (const [a0, a1] of ventanasAlmuerzo) {
@@ -253,7 +254,8 @@ export function calcular(
 
       const r = reglasDe(tr.fecha);
       const kDia = `${t.funcionarioId}|${tr.fecha}`;
-      const kSem = `${t.funcionarioId}|${lunesDeSemana(tr.fecha)}`;
+      const kJornada = `${t.funcionarioId}|${fechaJornada}`;
+      const kSem = `${t.funcionarioId}|${lunesDeSemana(fechaJornada)}`;
       let extra: number;
 
       if (esFestivo(t.funcionarioId, tr.fecha)) {
@@ -269,15 +271,15 @@ export function calcular(
           else m.HEFD += extra;
         }
       } else {
-        if (!saldoDia.has(kDia)) {
-          const jd = func.jornada.dias[DIAS_ES[diaSemana(tr.fecha)]!];
-          saldoDia.set(kDia, Math.round((jd?.horas ?? 0) * 60));
+        if (!saldoDia.has(kJornada)) {
+          const jd = func.jornada.dias[DIAS_ES[diaSemana(fechaJornada)]!];
+          saldoDia.set(kJornada, Math.round((jd?.horas ?? 0) * 60));
         }
         const topeSem = Math.min(r.topeSemanalLegal, func.jornada.totalSemanal ?? Infinity) * 60;
         const usadoSem = ordSemana.get(kSem) ?? 0;
-        const disponible = Math.max(0, Math.min(saldoDia.get(kDia)!, topeSem - usadoSem));
+        const disponible = Math.max(0, Math.min(saldoDia.get(kJornada)!, topeSem - usadoSem));
         const toma = Math.min(dur, disponible);
-        saldoDia.set(kDia, saldoDia.get(kDia)! - toma);
+        saldoDia.set(kJornada, saldoDia.get(kJornada)! - toma);
         ordSemana.set(kSem, usadoSem + toma);
         extra = dur - toma;
         if (tr.nocturno) m.HON += toma;
@@ -291,7 +293,7 @@ export function calcular(
       if (extra > 0) {
         if (func.excluidoDeExtras) noReconocidas += extra;
         else {
-          extrasDia.set(kDia, (extrasDia.get(kDia) ?? 0) + extra);
+          extrasDia.set(kJornada, (extrasDia.get(kJornada) ?? 0) + extra);
           extrasSemana.set(kSem, (extrasSemana.get(kSem) ?? 0) + extra);
         }
       }

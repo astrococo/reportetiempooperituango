@@ -108,6 +108,20 @@ describe("clasificación de horas", () => {
     expect(r.alertas.map((a) => a.tipo)).toEqual(expect.arrayContaining(["EXTRAS_DIA"]));
   });
 
+  it("turno nocturno que cruza la medianoche consume la jornada del día en que inicia", () => {
+    const { h } = horasDe([turno("a", "2026-12-14T18:00", "2026-12-15T07:00", { descontarAlmuerzo: false })], { ajusteManual: { inicioNocturna: "18:00" } });
+    expect(h).toMatchObject({ HON: 10, HEN: 2, HED: 1, HOD: 0 });
+  });
+
+  it("el turno del día siguiente conserva su propia jornada", () => {
+    const r = calcular([
+      turno("a", "2026-12-14T22:00", "2026-12-15T06:00", { descontarAlmuerzo: false }),
+      turno("b", "2026-12-15T07:00", "2026-12-15T17:00", { descontarAlmuerzo: false }),
+    ], funcs);
+    expect(aHoras(r.turnos[0]!.minutos)).toMatchObject({ HON: 8, HEN: 0 });
+    expect(aHoras(r.turnos[1]!.minutos)).toMatchObject({ HOD: 10, HED: 0 });
+  });
+
   it("dos turnos el mismo día comparten la jornada diaria y un solo almuerzo", () => {
     const r = calcular([
       turno("a", "2026-12-15T06:00", "2026-12-15T14:00"),
