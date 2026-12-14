@@ -227,6 +227,19 @@ app.post("/turnos/cargar", requiere("supervisor"), async (c) => {
   return c.json({ ok: true, cargaId, filas: res.length });
 });
 
+app.post("/turnos", requiere("supervisor"), async (c) => {
+  const fila = await c.req.json<FilaCruda>();
+  const [r] = await validarFilas(c.env.DB, [fila]);
+  if (!r?.datos) return c.json({ error: r?.errores.join(". ") || "Turno inválido", errores: r?.errores ?? [] }, 422);
+  const d = r.datos;
+  const id = crypto.randomUUID();
+  await c.env.DB.prepare(
+    "INSERT INTO turnos (id, registro, inicio, fin, descontar_almuerzo, festivo_manual, actividad, observacion, carga_id, creado_por) VALUES (?, ?, ?, ?, ?, ?, ?, ?, NULL, ?)",
+  ).bind(id, d.registro, d.inicio, d.fin, Number(d.descontarAlmuerzo), Number(d.festivoManual), d.actividad, d.observacion, c.var.usuario.email).run();
+  await auditar(c, "registrar_turno", { id, ...d });
+  return c.json({ ok: true, id, turno: d, advertencias: r.advertencias });
+});
+
 app.get("/turnos", async (c) => {
   const desde = c.req.query("desde");
   const hasta = c.req.query("hasta");

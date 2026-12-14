@@ -55,6 +55,32 @@ test.describe.serial("flujo completo del supervisor", () => {
     expect((await descarga).suggestedFilename()).toBe("Reporte_tiempo_2026-12-01_a_2026-12-31.xlsx");
   });
 
+  test("registra un turno individual con las mismas validaciones", async ({ page }) => {
+    const errores = vigilarErrores(page);
+    await page.goto("/#/turnos");
+    const formulario = page.getByRole("form", { name: "Registrar turno individual" });
+    await formulario.getByLabel("Registro").fill("113363");
+    await formulario.getByLabel("Fecha inicio").fill("2027-01-12");
+    await formulario.getByLabel("Hora inicio").fill("22:00");
+    await formulario.getByLabel("Hora fin").fill("06:00");
+    await formulario.getByRole("button", { name: "Guardar turno" }).click();
+    await expect(formulario.getByText(/Turno registrado: 113363, 2027-01-12 22:00 a 2027-01-13 06:00/)).toBeVisible();
+    await formulario.getByLabel("Fecha inicio").fill("2027-01-13");
+    await formulario.getByLabel("Hora inicio").fill("05:00");
+    await formulario.getByLabel("Hora fin").fill("08:00");
+    await formulario.getByRole("button", { name: "Guardar turno" }).click();
+    await expect(formulario.getByText(/Se cruza con un turno ya registrado/)).toBeVisible();
+    await formulario.getByLabel("Registro").fill("999999");
+    await formulario.getByLabel("Fecha inicio").fill("2027-01-14");
+    await formulario.getByRole("button", { name: "Guardar turno" }).click();
+    await expect(formulario.getByText(/El registro 999999 no existe/)).toBeVisible();
+    await page.getByLabel("Desde").fill("2027-01-01");
+    await page.getByLabel("Hasta").fill("2027-01-31");
+    await page.getByRole("button", { name: "Buscar" }).click();
+    await expect(page.getByRole("cell", { name: "2027-01-12 22:00" })).toBeVisible();
+    expect(errores.filter((e) => !e.includes("status of 422"))).toEqual([]);
+  });
+
   test("el tema elegido se conserva al recargar", async ({ page }) => {
     await page.goto("/#/inicio");
     await page.getByLabel("Tema de la app").selectOption("light");
