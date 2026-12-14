@@ -119,7 +119,6 @@ export async function leerTurnos(archivo: File): Promise<{ filas: FilaCruda[]; f
   return { filas, faltantes: crudas.length ? faltantes : [] };
 }
 
-/** Lee el Excel base actual (hojas Personal, JornadaSemanal, JornadaDiaria, JornadaHoraria). */
 export async function leerMaestros(archivo: File) {
   const libro = await leerLibro(archivo);
   const hoja = (n: string) => {

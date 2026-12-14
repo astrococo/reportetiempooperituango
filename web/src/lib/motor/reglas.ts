@@ -1,37 +1,13 @@
-/**
- * Reglas de cálculo con vigencias.
- *
- * Cada versión aplica desde su fecha `desde` (inclusive) hasta la siguiente.
- * Los valores por defecto siguen la ley colombiana; el administrador puede
- * sobrescribir cualquier parámetro (p. ej. inicio de la nocturna a las 18:00).
- *
- * Fuentes:
- * - Ley 1846 de 2017: trabajo nocturno 21:00–06:00.
- * - Ley 2466 de 2025 (reforma laboral): trabajo nocturno 19:00–06:00 desde el 25-dic-2025.
- * - Ley 2101 de 2021: jornada máxima 47 h (15-jul-2023), 46 h (15-jul-2024),
- *   44 h (15-jul-2025), 42 h (15-jul-2026).
- * - CST art. 22 / Ley 50 de 1990: máximo 2 h extra diarias y 12 h semanales.
- * - Convención SINPRO-EPM 2025-2028, cláusula 6ª: domingo/festivo cuenta como jornada
- *   completa con 4 h o más; cláusula 7ª: un día laborado = 8 h.
- */
 import { Fecha, Hora } from "./tiempo";
 
 export interface Reglas {
-  /** Hora de inicio del trabajo nocturno (p. ej. "19:00"). */
   inicioNocturna: Hora;
-  /** Hora de fin del trabajo nocturno (p. ej. "06:00"). */
   finNocturna: Hora;
-  /** Jornada máxima legal semanal en horas (ordinarias). */
   topeSemanalLegal: number;
-  /** Horas de un domingo/festivo trabajadas como ordinarias festivas antes de volverse extras festivas. */
   horasBaseFestivo: number;
-  /** Mínimo de horas trabajadas en domingo/festivo para contarlo como jornada completa (compensatorio). */
   minimoJornadaCompletaFestivo: number;
-  /** Límite de horas extra por día (alerta). */
   maxExtrasDia: number;
-  /** Límite de horas extra por semana (alerta). */
   maxExtrasSemana: number;
-  /** Si el domingo se trata como día festivo. */
   domingoEsFestivo: boolean;
 }
 
@@ -61,10 +37,6 @@ export const VERSIONES_LEGALES: VersionReglas[] = [
   { desde: "2026-07-15", nombre: "Ley 2101 de 2021 — 42 h", cambios: { topeSemanalLegal: 42 } },
 ];
 
-/**
- * Devuelve las reglas vigentes en una fecha: base → versiones legales → ajustes
- * de la empresa (que también pueden tener vigencia) → ajuste manual del cálculo.
- */
 export function reglasVigentes(
   fecha: Fecha,
   opciones: { versiones?: VersionReglas[]; ajustesEmpresa?: VersionReglas[]; ajusteManual?: Partial<Reglas> } = {},

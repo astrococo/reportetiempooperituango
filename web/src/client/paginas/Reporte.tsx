@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { use, useState } from "react";
 import { NOMBRES_TIPO_HORA, TIPOS_HORA } from "../../lib/motor";
 import type { Reporte } from "../../worker/reporte";
 import { api, type Usuario } from "../api";
-import { Aviso, COLOR_TIPO, fh, finMes, fmt, inicioMes, Leyenda, TablaHoras } from "../comunes";
+import { Aviso, COLOR_TIPO, Encabezado, fh, finMes, fmt, inicioMes, Leyenda, Protegido, TablaHoras } from "../comunes";
+import { leer } from "../datos";
 import { exportarReporte } from "../excel";
 
 const OPCIONES_NOCTURNA = [
@@ -13,6 +14,18 @@ const OPCIONES_NOCTURNA = [
   { valor: "otra", texto: "Otra hora…" },
 ];
 
+function SelectorGrupo({ valor, alCambiar }: { valor: string; alCambiar: (v: string) => void }) {
+  const datos = use(leer<{ grupos: Array<{ nombre: string }> }>("/grupos"));
+  return (
+    <label>Grupo
+      <select value={valor} onChange={(e) => alCambiar(e.target.value)}>
+        <option value="">Todos</option>
+        {datos.grupos.map((g) => <option key={g.nombre}>{g.nombre}</option>)}
+      </select>
+    </label>
+  );
+}
+
 export function PaginaReporte({ usuario }: { usuario: Usuario }) {
   const [desde, setDesde] = useState(inicioMes());
   const [hasta, setHasta] = useState(finMes());
@@ -20,15 +33,10 @@ export function PaginaReporte({ usuario }: { usuario: Usuario }) {
   const [registro, setRegistro] = useState("");
   const [nocturna, setNocturna] = useState("");
   const [otraHora, setOtraHora] = useState("20:00");
-  const [grupos, setGrupos] = useState<string[]>([]);
   const [rep, setRep] = useState<Reporte | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [vista, setVista] = useState<"funcionario" | "grupo" | "detalle" | "festivos" | "alertas">("funcionario");
-
-  useEffect(() => {
-    if (usuario.rol !== "funcionario") api<{ grupos: Array<{ nombre: string }> }>("/grupos").then((g) => setGrupos(g.grupos.map((x) => x.nombre))).catch(() => {});
-  }, []);
 
   async function generar() {
     setOcupado(true);
@@ -47,18 +55,13 @@ export function PaginaReporte({ usuario }: { usuario: Usuario }) {
 
   return (
     <section>
-      <h1>Reporte de horas</h1>
+      <Encabezado titulo="Reporte de horas" detalle="Clasificación por tipo de hora, con alertas de límites legales." />
       <div className="filtros">
         <label>Desde <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} /></label>
         <label>Hasta <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} /></label>
         {usuario.rol !== "funcionario" && (
           <>
-            <label>Grupo
-              <select value={grupo} onChange={(e) => setGrupo(e.target.value)}>
-                <option value="">Todos</option>
-                {grupos.map((g) => <option key={g}>{g}</option>)}
-              </select>
-            </label>
+            <Protegido><SelectorGrupo valor={grupo} alCambiar={setGrupo} /></Protegido>
             <label>Registro <input value={registro} onChange={(e) => setRegistro(e.target.value)} placeholder="Todos" /></label>
           </>
         )}
@@ -100,14 +103,14 @@ export function PaginaReporte({ usuario }: { usuario: Usuario }) {
 
           <div className="pestanas">
             {([["funcionario", "Por funcionario"], ["grupo", "Por grupo"], ["detalle", "Detalle por turno"], ["festivos", `Dominicales y festivos (${rep.festivosTrabajados.length})`], ["alertas", `Alertas (${rep.alertas.length})`]] as const).map(([id, t]) => (
-              <button key={id} className={vista === id ? "activo" : ""} onClick={() => setVista(id)}>{t}</button>
+              <button key={id} className={vista === id ? "on" : ""} onClick={() => setVista(id)}>{t}</button>
             ))}
           </div>
 
           {vista === "funcionario" && <TablaHoras filas={rep.porFuncionario.map((f) => ({ ...f, etiqueta: `${f.nombre} (${f.registro})` }))} clave="etiqueta" etiqueta="Funcionario" />}
           {vista === "grupo" && <TablaHoras filas={rep.porGrupo} clave="grupo" etiqueta="Grupo" />}
           {vista === "detalle" && (
-            <div className="tabla-scroll alto">
+            <div className="tabla alta">
               <table>
                 <thead><tr><th>Funcionario</th><th>Inicio</th><th>Fin</th>{TIPOS_HORA.map((t) => <th key={t} className="num" title={NOMBRES_TIPO_HORA[t]}>{t}</th>)}<th className="num">Almuerzo</th></tr></thead>
                 <tbody>
@@ -123,7 +126,7 @@ export function PaginaReporte({ usuario }: { usuario: Usuario }) {
             </div>
           )}
           {vista === "festivos" && (
-            <div className="tabla-scroll">
+            <div className="tabla">
               <table>
                 <thead><tr><th>Funcionario</th><th>Fecha</th><th className="num">Horas</th><th>Jornada completa (≥ 4 h)</th></tr></thead>
                 <tbody>
@@ -135,7 +138,7 @@ export function PaginaReporte({ usuario }: { usuario: Usuario }) {
             </div>
           )}
           {vista === "alertas" && (
-            <div className="tabla-scroll">
+            <div className="tabla">
               <table>
                 <thead><tr><th>Tipo</th><th>Funcionario</th><th>Fecha</th><th>Detalle</th></tr></thead>
                 <tbody>

@@ -1,13 +1,7 @@
-/**
- * Utilidades de fecha/hora "ingenuas" (sin zona horaria).
- * Todo se maneja en minutos desde 1970-01-01T00:00 para evitar errores por
- * zona horaria o cambios de horario: Colombia no tiene horario de verano y los
- * turnos se registran en hora local.
- */
 
-export type Fecha = string; // "YYYY-MM-DD"
-export type FechaHora = string; // "YYYY-MM-DDTHH:mm"
-export type Hora = string; // "HH:mm"
+export type Fecha = string;
+export type FechaHora = string;
+export type Hora = string;
 
 const MIN_DIA = 24 * 60;
 
@@ -39,7 +33,6 @@ export function inicioDelDia(min: number): number {
   return Math.floor(min / MIN_DIA) * MIN_DIA;
 }
 
-/** 0 = lunes … 6 = domingo */
 export function diaSemana(fecha: Fecha): number {
   const d = new Date(fechaAMinutos(fecha) * 60000).getUTCDay();
   return (d + 6) % 7;
@@ -49,7 +42,6 @@ export function sumarDias(fecha: Fecha, dias: number): Fecha {
   return minutosAFecha(fechaAMinutos(fecha) + dias * MIN_DIA);
 }
 
-/** Lunes de la semana ISO a la que pertenece la fecha. */
 export function lunesDeSemana(fecha: Fecha): Fecha {
   return sumarDias(fecha, -diaSemana(fecha));
 }

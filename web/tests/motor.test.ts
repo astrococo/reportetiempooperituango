@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { aHoras, calcular, festivosColombia, reglasVigentes, type Funcionario, type Jornada, type Turno } from "../src/lib/motor";
 
-// Jornada del grupo TÉCNICOS según el Excel base actual
 const jornadaTecnicos: Jornada = {
   totalSemanal: 48,
   dias: {

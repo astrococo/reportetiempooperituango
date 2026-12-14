@@ -1,17 +1,15 @@
--- Esquema inicial: maestros, turnos, cargas, reglas y auditoría.
-
 CREATE TABLE usuarios (
   email        TEXT PRIMARY KEY,
   nombre       TEXT,
   rol          TEXT NOT NULL DEFAULT 'funcionario' CHECK (rol IN ('funcionario', 'supervisor', 'admin')),
-  registro     TEXT,                      -- vínculo opcional con funcionarios.registro
+  registro     TEXT,
   creado_en    TEXT NOT NULL DEFAULT (datetime('now')),
   ultimo_acceso TEXT
 );
 
 CREATE TABLE grupos (
   nombre        TEXT PRIMARY KEY,
-  total_semanal REAL                       -- horas semanales pactadas (se usa el menor con el tope legal)
+  total_semanal REAL
 );
 
 CREATE TABLE jornadas (
@@ -31,7 +29,7 @@ CREATE TABLE funcionarios (
   especialidad      TEXT,
   equipo            TEXT,
   grupo             TEXT REFERENCES grupos(nombre) ON UPDATE CASCADE,
-  excluido_extras   INTEGER NOT NULL DEFAULT 0,  -- directivos niveles 0–6 (Convención SINPRO cl. 6ª/7ª)
+  excluido_extras   INTEGER NOT NULL DEFAULT 0,
   activo            INTEGER NOT NULL DEFAULT 1,
   actualizado_en    TEXT NOT NULL DEFAULT (datetime('now'))
 );
@@ -48,7 +46,7 @@ CREATE TABLE cargas (
 CREATE TABLE turnos (
   id                 TEXT PRIMARY KEY,
   registro           TEXT NOT NULL REFERENCES funcionarios(registro) ON UPDATE CASCADE,
-  inicio             TEXT NOT NULL,           -- YYYY-MM-DDTHH:mm (hora local Colombia)
+  inicio             TEXT NOT NULL,
   fin                TEXT NOT NULL,
   descontar_almuerzo INTEGER NOT NULL DEFAULT 1,
   festivo_manual     INTEGER NOT NULL DEFAULT 0,
@@ -62,19 +60,18 @@ CREATE INDEX idx_turnos_registro_inicio ON turnos(registro, inicio);
 CREATE INDEX idx_turnos_inicio ON turnos(inicio);
 CREATE INDEX idx_turnos_carga ON turnos(carga_id);
 
--- Ajustes de reglas de la empresa con vigencia (p. ej. inicio de nocturna 18:00 desde una fecha)
 CREATE TABLE ajustes_reglas (
   id        INTEGER PRIMARY KEY AUTOINCREMENT,
   desde     TEXT NOT NULL,
   nombre    TEXT NOT NULL,
-  cambios   TEXT NOT NULL,                    -- JSON con claves de Reglas
+  cambios   TEXT NOT NULL,
   creado_por TEXT NOT NULL,
   creado_en TEXT NOT NULL DEFAULT (datetime('now'))
 );
 
 CREATE TABLE festivos_extra (
   fecha  TEXT PRIMARY KEY,
-  nombre TEXT NOT NULL                        -- p. ej. Miércoles Santo (jornada familiar), días cívicos
+  nombre TEXT NOT NULL
 );
 
 CREATE TABLE auditoria (

@@ -4,3 +4,5 @@ dist/
 .dev.vars
 .env*
 .cloudflare/
+playwright-report/
+test-results/

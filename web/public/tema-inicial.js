@@ -1,0 +1,1 @@
+try { var t = localStorage.getItem("reporte-tiempo-tema"); if (t !== "light" && t !== "gris") t = "dark"; document.documentElement.dataset.tema = t; } catch { document.documentElement.dataset.tema = "dark"; }
