@@ -44,3 +44,11 @@ Reglas configurables con vigencia por fecha (`reglas.ts`):
 - Festivos de Colombia calculados automáticamente (Ley Emiliani + Pascua).
 - Funcionarios excluidos de extras (directivos niveles 0–6): las extras se reportan como no reconocidas.
 
+
+## Estilo visual
+
+Mismo sistema visual de Turbinas Ituango: logo EPM, fondo de la presa, tipografías Source Sans 3 y Nunito, paleta verde EPM y tres temas (oscuro, claro y gris de operación) que se recuerdan por usuario.
+
+## Guardianes
+
+Ver `../AGENTS.md` y `FEATURE_MAP.md`. Verificación completa: `npm run verificar && npm run test:e2e`.

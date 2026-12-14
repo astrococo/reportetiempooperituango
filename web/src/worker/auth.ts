@@ -1,10 +1,3 @@
-/**
- * Autenticación con Cloudflare Access (código de un solo uso enviado al correo).
- * Access se encarga del inicio de sesión; aquí se verifica el JWT firmado que
- * Access agrega a cada petición y se exige el dominio de correo permitido.
- *
- * En desarrollo local (sin ACCESS_TEAM_DOMAIN) se usa DEV_EMAIL.
- */
 export interface EnvAuth {
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_AUD?: string;
@@ -55,7 +48,6 @@ async function verificarJwt(token: string, env: EnvAuth): Promise<string | null>
   return payload.email?.toLowerCase() ?? null;
 }
 
-/** Devuelve el correo autenticado o null. */
 export async function correoAutenticado(req: Request, env: EnvAuth): Promise<string | null> {
   let email: string | null = null;
   if (env.ACCESS_TEAM_DOMAIN && env.ACCESS_AUD) {
@@ -72,7 +64,6 @@ export async function correoAutenticado(req: Request, env: EnvAuth): Promise<str
   return email;
 }
 
-/** El correo debe ser del dominio permitido, salvo los administradores listados explícitamente. */
 export function correoPermitido(email: string, env: EnvAuth & { ADMIN_EMAILS?: string }): boolean {
   if (listaAdmins(env).includes(email)) return true;
   const dominios = (env.DOMINIO_PERMITIDO ?? "").toLowerCase().split(",").map((d) => d.trim()).filter(Boolean);

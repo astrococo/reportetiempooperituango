@@ -1,7 +1,3 @@
-/**
- * Aplica automáticamente las migraciones SQL de ./migrations al primer uso.
- * Así el despliegue no requiere un paso manual de base de datos.
- */
 const archivos = import.meta.glob("../../migrations/*.sql", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 
 const MIGRACIONES = Object.entries(archivos)

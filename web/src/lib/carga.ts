@@ -1,7 +1,3 @@
-/**
- * Plantilla de carga masiva de turnos y normalización/validación de filas.
- * Se usa en el navegador (vista previa) y en el servidor (validación definitiva).
- */
 
 export const COLUMNAS_PLANTILLA = [
   { clave: "registro", titulo: "Registro", ayuda: "Número de registro del funcionario (obligatorio)", ancho: 14 },
@@ -21,7 +17,7 @@ export type FilaCruda = Partial<Record<ClaveColumna, unknown>>;
 
 export interface FilaTurno {
   registro: string;
-  inicio: string; // YYYY-MM-DDTHH:mm
+  inicio: string;
   fin: string;
   descontarAlmuerzo: boolean;
   festivoManual: boolean;
@@ -30,7 +26,7 @@ export interface FilaTurno {
 }
 
 export interface ResultadoFila {
-  fila: number; // número de fila en el Excel (1 = encabezado)
+  fila: number;
   datos?: FilaTurno;
   errores: string[];
   advertencias: string[];
@@ -38,7 +34,6 @@ export interface ResultadoFila {
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
-/** Convierte número de serie de Excel, Date o texto a YYYY-MM-DD. */
 export function normalizarFecha(v: unknown): string | null {
   if (v === null || v === undefined || v === "") return null;
   if (v instanceof Date && !Number.isNaN(v.getTime())) {
@@ -62,7 +57,6 @@ function valida(y: number, mo: number, d: number): string | null {
   return `${y}-${pad(mo)}-${pad(d)}`;
 }
 
-/** Convierte fracción de día, Date o texto ("7:00", "7:00 p. m.", "19:30") a HH:mm. */
 export function normalizarHora(v: unknown): string | null {
   if (v === null || v === undefined || v === "") return null;
   if (v instanceof Date && !Number.isNaN(v.getTime())) return `${pad(v.getUTCHours())}:${pad(v.getUTCMinutes())}`;
@@ -151,7 +145,6 @@ export function normalizarFila(cruda: FilaCruda, numFila: number): ResultadoFila
   };
 }
 
-/** Detecta turnos del mismo funcionario que se cruzan dentro del lote. */
 export function detectarCruces(filas: ResultadoFila[]): void {
   const validas = filas.filter((f) => f.datos).sort((a, b) =>
     a.datos!.registro.localeCompare(b.datos!.registro) || a.datos!.inicio.localeCompare(b.datos!.inicio),

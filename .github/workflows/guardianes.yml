@@ -1,0 +1,65 @@
+name: Guardianes
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: guardianes-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: web
+
+jobs:
+  estatico:
+    name: Guardianes estáticos
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - name: Secretos y comentarios
+        run: npm run guardianes
+      - name: Reglas de código (sin useEffect, sin comentarios, fronteras entre módulos)
+        run: npm run lint
+      - name: Tipos
+        run: npm run typecheck
+      - name: Pruebas del motor y de la carga
+        run: npm test
+      - name: Compilación
+        run: npm run build
+
+  interfaz:
+    name: Prueba de interfaz de punta a punta
+    runs-on: ubuntu-latest
+    needs: estatico
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --trace retain-on-failure
+        env:
+          CI: "true"
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: reporte-playwright
+          path: web/playwright-report
+          retention-days: 7

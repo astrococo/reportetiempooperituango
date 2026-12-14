@@ -1,8 +1,3 @@
-/**
- * Festivos de Colombia.
- * - Ley 51 de 1983 (Ley Emiliani): algunos festivos se trasladan al lunes siguiente.
- * - Festivos religiosos móviles calculados a partir del Domingo de Pascua.
- */
 import { Fecha, diaSemana, sumarDias } from "./tiempo";
 
 export interface Festivo {
@@ -10,7 +5,6 @@ export interface Festivo {
   nombre: string;
 }
 
-/** Domingo de Pascua (algoritmo anónimo gregoriano / Meeus). */
 export function domingoDePascua(anio: number): Fecha {
   const a = anio % 19;
   const b = Math.floor(anio / 100);
@@ -33,7 +27,6 @@ function f(anio: number, mes: number, dia: number): Fecha {
   return `${anio}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
 }
 
-/** Traslada al lunes siguiente si no cae en lunes (Ley Emiliani). */
 function alLunes(fecha: Fecha): Fecha {
   const dow = diaSemana(fecha);
   return dow === 0 ? fecha : sumarDias(fecha, 7 - dow);
@@ -64,7 +57,6 @@ export function festivosColombia(anio: number): Festivo[] {
   return lista.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
-/** Conjunto de fechas festivas para un rango de años (incluye festivos extra configurados). */
 export function conjuntoFestivos(anios: number[], extra: Fecha[] = []): Set<Fecha> {
   const s = new Set<Fecha>(extra);
   for (const a of anios) for (const fe of festivosColombia(a)) s.add(fe.fecha);

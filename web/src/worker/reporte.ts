@@ -70,7 +70,6 @@ export async function cargarContexto(db: D1Database) {
 export async function generarReporte(db: D1Database, filtro: FiltroReporte) {
   const ctx = await cargarContexto(db);
 
-  // Se amplía el rango a semanas completas para aplicar bien el tope semanal
   const desdeAmp = lunesDeSemana(filtro.desde);
   const hastaAmp = sumarDias(lunesDeSemana(filtro.hasta), 7);
   const cond: string[] = ["t.inicio >= ?", "t.inicio < ?"];
@@ -106,7 +105,6 @@ export async function generarReporte(db: D1Database, filtro: FiltroReporte) {
     ajusteManual: filtro.ajusteManual,
   });
 
-  // Solo se reportan turnos que inician dentro del rango pedido
   const dentro = (fecha: string) => fecha >= filtro.desde && fecha <= filtro.hasta;
   const porTurno = new Map(results.map((t) => [t.id, t]));
   const detalle = calc.turnos
@@ -149,7 +147,6 @@ export async function generarReporte(db: D1Database, filtro: FiltroReporte) {
   const totalHoras = (m: Minutos) => Math.round((TIPOS_HORA.reduce((s, k) => s + m[k], 0) / 60) * 100) / 100;
   const extrasHoras = (m: Minutos) => Math.round(((m.HED + m.HEN + m.HEFD + m.HEFN) / 60) * 100) / 100;
 
-  // Domingos trabajados por mes (Ley 2466/2025: 3 o más en el mes = trabajo dominical habitual)
   const domingos = new Map<string, number>();
   for (const f of calc.festivosTrabajados) {
     if (!dentro(f.fecha)) continue;

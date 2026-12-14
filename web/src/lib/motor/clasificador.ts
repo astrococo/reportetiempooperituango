@@ -1,23 +1,3 @@
-/**
- * Motor de clasificación de horas trabajadas.
- *
- * Tipos de hora (en minutos internamente):
- *   HOD  ordinaria diurna            HON  ordinaria nocturna
- *   HFD  dominical/festiva diurna    HFN  dominical/festiva nocturna
- *   HED  extra diurna                HEN  extra nocturna
- *   HEFD extra festiva diurna        HEFN extra festiva nocturna
- *
- * Reglas aplicadas (en orden cronológico, por funcionario):
- * 1. Cada turno se parte en tramos por medianoche, franja nocturna y almuerzo.
- * 2. Cada tramo pertenece al día calendario en que ocurre (un turno que cruza la
- *    medianoche hacia un festivo tiene horas festivas solo después de las 00:00).
- * 3. Día no festivo: es ordinaria mientras quede saldo de la jornada diaria del
- *    grupo y del tope semanal (mínimo entre el pactado y el legal vigente). El resto es extra.
- * 4. Día festivo/domingo: las primeras `horasBaseFestivo` son festivas ordinarias;
- *    el resto, extra festiva. No consumen el tope semanal ordinario.
- * 5. Si el funcionario está excluido de horas extra (directivos), las extras se
- *    reportan aparte como "no reconocidas".
- */
 import { conjuntoFestivos } from "./festivos";
 import { Reglas, VersionReglas, reglasVigentes } from "./reglas";
 import {
@@ -53,16 +33,13 @@ export const NOMBRES_TIPO_HORA: Record<TipoHora, string> = {
 export type Minutos = Record<TipoHora, number>;
 
 export interface JornadaDia {
-  /** Horas ordinarias pactadas ese día de la semana (0 = día de descanso). */
   horas: number;
   almuerzoInicio?: Hora;
   almuerzoFin?: Hora;
 }
 
 export interface Jornada {
-  /** Jornada por día de la semana. */
   dias: Partial<Record<DiaEs, JornadaDia>>;
-  /** Total semanal pactado para el grupo (h). Se usa el menor entre este y el legal. */
   totalSemanal?: number;
 }
 
@@ -71,9 +48,7 @@ export interface Turno {
   funcionarioId: string;
   inicio: FechaHora;
   fin: FechaHora;
-  /** Si se descuenta el almuerzo de la jornada (por defecto sí). */
   descontarAlmuerzo?: boolean;
-  /** Fuerza que el día de inicio del turno sea tratado como festivo. */
   festivoManual?: boolean;
 }
 
@@ -87,7 +62,6 @@ export interface OpcionesCalculo {
   festivosExtra?: Fecha[];
   versiones?: VersionReglas[];
   ajustesEmpresa?: VersionReglas[];
-  /** Sobrescribe parámetros para todo el cálculo (p. ej. { inicioNocturna: "18:00" }). */
   ajusteManual?: Partial<Reglas>;
 }
 
@@ -142,7 +116,6 @@ interface Tramo {
   nocturno: boolean;
 }
 
-/** Franjas nocturnas de un día como intervalos absolutos [ini, fin). */
 function franjasNocturnas(dia0: number, r: Reglas): Array<[number, number]> {
   const ini = horaAMinutos(r.inicioNocturna);
   const fin = horaAMinutos(r.finNocturna);
@@ -184,7 +157,6 @@ export function calcular(
   const resultados: ResultadoTurno[] = [];
   const totales: Record<string, Minutos> = {};
 
-  // Cache de reglas por fecha
   const cacheReglas = new Map<Fecha, Reglas>();
   const reglasDe = (f: Fecha): Reglas => {
     let r = cacheReglas.get(f);
@@ -195,19 +167,17 @@ export function calcular(
     return r;
   };
 
-  // Festivos de los años involucrados
   const anios = new Set<number>();
   for (const t of turnos) {
     anios.add(Number(t.inicio.slice(0, 4)));
     anios.add(Number(t.fin.slice(0, 4)));
   }
   const festivos = conjuntoFestivos([...anios].filter((a) => !Number.isNaN(a)), opciones.festivosExtra);
-  const festivosManuales = new Set<string>(); // `${funcionarioId}|${fecha}`
+  const festivosManuales = new Set<string>();
 
   const esFestivo = (funcId: string, f: Fecha): boolean =>
     festivos.has(f) || festivosManuales.has(`${funcId}|${f}`) || (reglasDe(f).domingoEsFestivo && diaSemana(f) === 6);
 
-  // Validación y orden
   const validos: Array<Turno & { ini: number; finMin: number }> = [];
   for (const t of turnos) {
     let ini: number, fin: number;
@@ -234,11 +204,10 @@ export function calcular(
   }
   validos.sort((a, b) => a.funcionarioId.localeCompare(b.funcionarioId) || a.ini - b.ini);
 
-  // Estado por funcionario
-  const saldoDia = new Map<string, number>(); // func|fecha → minutos ordinarios restantes
-  const ordSemana = new Map<string, number>(); // func|lunes → minutos ordinarios usados
-  const baseFestivo = new Map<string, number>(); // func|fecha → minutos base festiva usados
-  const almuerzoHecho = new Set<string>(); // func|fecha
+  const saldoDia = new Map<string, number>();
+  const ordSemana = new Map<string, number>();
+  const baseFestivo = new Map<string, number>();
+  const almuerzoHecho = new Set<string>();
   const extrasDia = new Map<string, number>();
   const extrasSemana = new Map<string, number>();
   const minutosFestivo = new Map<string, number>();
@@ -256,7 +225,6 @@ export function calcular(
     }
     if (!prev || t.finMin > prev.fin) finAnterior.set(t.funcionarioId, { fin: t.finMin, id: t.id });
 
-    // Ventanas de almuerzo a descontar (una por día, si el turno la cubre)
     const descAlm = t.descontarAlmuerzo ?? true;
     const ventanasAlmuerzo: Array<[number, number]> = [];
     if (descAlm) {
@@ -275,7 +243,6 @@ export function calcular(
     }
 
     for (const tr of partirEnTramos(t.ini, t.finMin, reglasDe)) {
-      // Descontar almuerzo
       let dur = tr.fin - tr.inicio;
       for (const [a0, a1] of ventanasAlmuerzo) {
         const sol = Math.max(0, Math.min(tr.fin, a1) - Math.max(tr.inicio, a0));
@@ -287,7 +254,7 @@ export function calcular(
       const r = reglasDe(tr.fecha);
       const kDia = `${t.funcionarioId}|${tr.fecha}`;
       const kSem = `${t.funcionarioId}|${lunesDeSemana(tr.fecha)}`;
-      let extra = 0;
+      let extra: number;
 
       if (esFestivo(t.funcionarioId, tr.fecha)) {
         minutosFestivo.set(kDia, (minutosFestivo.get(kDia) ?? 0) + dur);
@@ -335,7 +302,6 @@ export function calcular(
     for (const k of Object.keys(m) as TipoHora[]) tot[k] += m[k];
   }
 
-  // Alertas de límites de extras
   for (const [k, min] of extrasDia) {
     const [func, fecha] = k.split("|") as [string, Fecha];
     const max = reglasDe(fecha).maxExtrasDia;
@@ -355,5 +321,4 @@ export function calcular(
   return { turnos: resultados, totalesPorFuncionario: totales, festivosTrabajados, alertas };
 }
 
-// Re-exportar para conveniencia
 export { fechaAMinutos };

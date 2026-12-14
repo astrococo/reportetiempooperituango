@@ -45,7 +45,6 @@ const requiere = (rol: Rol) => async (c: Context<Ctx>, next: Next) => {
   await next();
 };
 
-// ---------- Autenticación ----------
 app.use("*", async (c, next) => {
   await asegurarEsquema(c.env.DB);
   const email = await correoAutenticado(c.req.raw, c.env);
@@ -67,7 +66,6 @@ app.use("*", async (c, next) => {
 
 app.get("/yo", (c) => c.json(c.var.usuario));
 
-// ---------- Maestros ----------
 app.get("/grupos", async (c) => {
   const [g, j] = await c.env.DB.batch([
     c.env.DB.prepare("SELECT nombre, total_semanal FROM grupos ORDER BY nombre"),
@@ -106,7 +104,6 @@ const hora = (v: unknown) => {
   return s && HORA.test(s) ? s : null;
 };
 
-/** Importa/actualiza grupos, jornadas y personal (formato del Excel base actual). */
 app.post("/maestros/importar", requiere("admin"), async (c) => {
   const body = await c.req.json<MaestrosEntrada>();
   const db = c.env.DB;
@@ -174,7 +171,6 @@ app.put("/funcionarios/:registro", requiere("admin"), async (c) => {
   return c.json({ ok: true });
 });
 
-// ---------- Turnos ----------
 async function validarFilas(db: D1Database, filas: FilaCruda[]): Promise<ResultadoFila[]> {
   const res = filas.map((f, i) => normalizarFila(f, i + 2));
   detectarCruces(res);
@@ -191,7 +187,6 @@ async function validarFilas(db: D1Database, filas: FilaCruda[]): Promise<Resulta
       r.datos = undefined;
     }
   }
-  // Cruces con turnos ya guardados
   for (const r of res) {
     if (!r.datos) continue;
     const choque = await db.prepare("SELECT inicio, fin FROM turnos WHERE registro = ? AND inicio < ? AND fin > ? LIMIT 1")
@@ -278,7 +273,6 @@ app.delete("/cargas/:id", requiere("supervisor"), async (c) => {
   return c.json({ ok: true });
 });
 
-// ---------- Reporte ----------
 app.post("/reporte", async (c) => {
   const b = await c.req.json<{ desde: string; hasta: string; registro?: string; grupo?: string; ajusteManual?: Partial<Reglas> }>();
   if (!FECHA.test(b.desde ?? "") || !FECHA.test(b.hasta ?? "") || b.desde > b.hasta) return c.json({ error: "Rango de fechas inválido" }, 400);
@@ -294,7 +288,6 @@ app.post("/reporte", async (c) => {
   return c.json(await generarReporte(c.env.DB, { desde: b.desde, hasta: b.hasta, registro: b.registro || undefined, grupo: b.grupo || undefined, ajusteManual: ajuste }));
 });
 
-// ---------- Reglas y festivos ----------
 app.get("/reglas", async (c) => {
   const fecha = c.req.query("fecha") ?? new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
   const { results: ajustes } = await c.env.DB.prepare("SELECT * FROM ajustes_reglas ORDER BY desde").all<{ desde: string; nombre: string; cambios: string }>();
@@ -351,7 +344,6 @@ app.delete("/festivos/:fecha", requiere("admin"), async (c) => {
   return c.json({ ok: true });
 });
 
-// ---------- Usuarios y auditoría ----------
 app.get("/usuarios", requiere("admin"), async (c) =>
   c.json((await c.env.DB.prepare("SELECT u.*, f.nombre AS nombre_funcionario FROM usuarios u LEFT JOIN funcionarios f ON f.registro = u.registro ORDER BY u.email").all()).results),
 );
