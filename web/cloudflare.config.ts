@@ -16,17 +16,17 @@ export default defineConfig((ctx) => ({
     },
     observability: { enabled: true },
     env: {
-      // Base de datos (se crea automáticamente en el primer despliegue). Migraciones en ./migrations
-      DB: bindings.d1({ name: "reporte-tiempo-epm" }),
+      // Base de datos D1. Las migraciones de ./migrations se aplican solas al primer uso
+      DB: bindings.d1({ id: "45a6ec6e-ae57-4dbf-a00c-2d7161acf720", name: "reporte-tiempo-epm" }),
       // Dominio(s) de correo permitidos, separados por coma
       DOMINIO_PERMITIDO: bindings.text("epm.com.co"),
       // Cloudflare Access: dominio del equipo (xxx.cloudflareaccess.com) y AUD de la aplicación
       ACCESS_TEAM_DOMAIN: bindings.text(""),
       ACCESS_AUD: bindings.text(""),
-      // Correos administradores, separados por coma (secreto)
+      // Correos administradores (separados por coma). Siempre tienen acceso de admin.
       ...(ctx.mode === "development"
         ? { DEV_EMAIL: bindings.text(correoDev), ADMIN_EMAILS: bindings.text(process.env.ADMIN_EMAILS ?? correoDev) }
-        : { ADMIN_EMAILS: bindings.secret() }),
+        : { ADMIN_EMAILS: bindings.text("juan.guarnizo@epm.com.co") }),
     },
   },
 }));

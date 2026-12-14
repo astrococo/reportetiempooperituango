@@ -22,7 +22,7 @@ Las migraciones de `migrations/` se aplican solas al primer uso.
 
 ## Despliegue
 
-`npm run deploy` (requiere `cf auth login`). Después: crear la aplicación de Cloudflare Access con código de un solo uso, restringida a `@epm.com.co`, y completar `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` y el secreto `ADMIN_EMAILS`.
+`npm run deploy` (requiere `cf auth login`). Después: crear la aplicación de Cloudflare Access con código de un solo uso, restringida a `@epm.com.co`, y completar `ACCESS_TEAM_DOMAIN`, `ACCESS_AUD` y `ADMIN_EMAILS` en `cloudflare.config.ts`.
 
 ## Motor de cálculo
 
